@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+}
+
+model Organization {
+  id        String       @id @default(uuid())
+  name      String
+  slug      String       @unique
+  createdAt DateTime     @default(now()) @map("created_at")
+  users     User[]
+  products  Product[]
+  replies   QuickReply[]
+  settings  OrgSettings?
+
+  @@map("organizations")
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String       @map("password_hash")
+  name         String
+  orgId        String       @map("org_id")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  org          Organization @relation(fields: [orgId], references: [id])
+  replies      QuickReply[]
+
+  @@map("users")
+}
+
+model Product {
+  id          String       @id @default(uuid())
+  orgId       String       @map("org_id")
+  title       String?
+  category    String?
+  price       String?
+  priceCash   String?      @map("price_cash")
+  priceCredit String?      @map("price_credit")
+  description String?
+  image       String?
+  ram         String?
+  rom         String?
+  processor   String?
+  camera      String?
+  battery     String?
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([orgId, category])
+  @@map("products")
+}
+
+model QuickReply {
+  id        String       @id @default(uuid())
+  orgId     String       @map("org_id")
+  userId    String?      @map("user_id")
+  title     String
+  text      String
+  isGlobal  Boolean      @default(true) @map("is_global")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user      User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([orgId])
+  @@map("quick_replies")
+}
+
+model OrgSettings {
+  id           String       @id @default(uuid())
+  orgId        String       @unique @map("org_id")
+  vpsServerUrl String?      @map("vps_server_url")
+  vpsProjectId String?      @map("vps_project_id")
+  vpsApiKey    String?      @map("vps_api_key")
+  vpsKeySecret String?      @map("vps_key_secret")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@map("org_settings")
+}
